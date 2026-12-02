@@ -1,0 +1,14 @@
+{
+    "name": "library-capstone",
+    "version": "1.0.0",
+    "description": "CS3320 MERN Library Management System",
+    "private": true,
+    "scripts": {
+        "start": "concurrently --kill-others \"npm run backend\" \"npm run frontend\"",
+        "backend": "cd backend && node server.js",
+        "frontend": "cd frontend && npm run dev"
+    },
+    "dependencies": {
+        "concurrently": "^10.1.0"
+    }
+}
