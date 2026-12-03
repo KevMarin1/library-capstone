@@ -112,76 +112,13 @@ Open `http://localhost:5173` in your browser. If Vite prints a different **Local
 
 Press **Ctrl+C** in the terminal to stop the app. On later runs, make sure MongoDB is running, open a terminal in the same folder, and run `npm.cmd start` on Windows or `npm start` on macOS and Linux.
 
-### Switching local development to MongoDB Atlas
+## Hosted demo
 
-Replace `MONGO_URI` in `backend/.env` with your own Atlas connection string:
+[Open the library website](https://library-capstone-site.onrender.com) in your browser.
 
-```env
-MONGO_URI=mongodb+srv://<username>:<password>@<cluster>/<database>?retryWrites=true&w=majority
-PORT=5001
-```
+## Optional MongoDB Atlas connection
 
-After changing the file, restart the backend:
-
-```bash
-cd backend
-node server.js
-```
-
-Run `node seed.js` again if the selected Atlas database needs the catalog seeded.
-
-## Deploying to Render
-
-Use the same GitHub repository for the backend Web Service and the frontend Static Site. Start with the backend so you have its URL for the frontend setup. Keep real `.env` files and Atlas credentials out of GitHub and the Canvas ZIP.
-
-### 1. Configure the backend Web Service
-
-In Render, choose **New → Web Service** and select this project's repository.
-
-| Render setting | Value |
-|---|---|
-| Name | `library-capstone-api`, or another available name |
-| Language | Node |
-| Branch | `main`, if that is where the source is pushed |
-| Root Directory | `backend` |
-| Build Command | `npm install` |
-| Start Command | `npm start` |
-| Environment Variable | `MONGO_URI` set to your private Atlas connection string |
-
-Click **Deploy Web Service**. Render supplies `PORT` automatically. The backend already enables CORS for the frontend.
-
-### 2. Connect Render to MongoDB Atlas
-
-1. Open the backend Web Service's **Outbound** tab and copy every listed IP range.
-2. In Atlas, open **Database & Network Access → IP Access List** for the project in your connection string. Add each Render outbound range. The professor's browser connects to Render, so you only need the backend's outbound ranges for the hosted app.
-3. Confirm the Atlas database user can read and write the database named in `MONGO_URI`. Redeploy the backend if the initial deploy failed while connecting to Atlas.
-4. Open the backend URL with `/books/available` appended. A JSON array confirms the route can read from Atlas. An empty array means there are no available books and may indicate a fresh database.
-
-For a new empty Atlas database, follow the local Atlas setup above and run `node seed.js` from `backend/`. If you seed from your computer, Atlas also needs to allow your current public IP for that connection. Check the database name in `MONGO_URI` before seeding.
-
-[Render outbound IPs](https://render.com/docs/outbound-ip-addresses) · [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
-
-### 3. Configure the frontend Static Site
-
-In Render, choose **New → Static Site** and select the same repository.
-
-| Render setting | Value |
-|---|---|
-| Branch | Same branch as the backend |
-| Root Directory | `frontend` |
-| Build Command | `npm install && npm run build` |
-| Publish Directory | `dist` |
-| Environment Variable | `VITE_API_URL` set to the backend URL plus `/books` |
-
-For example, use `https://your-library-api.onrender.com/books`. Use your actual backend URL and omit the trailing slash. Vite reads this value when it builds the frontend, so rebuild and redeploy the Static Site if you change it.
-
-### 4. Test and submit
-
-- Open the frontend Static Site URL in a private browser window and confirm the catalog loads.
-- Check out a book with a test borrower name and due date. Refresh and confirm it is still in **Checked out**.
-- Return the book. Refresh and confirm it is back in **Available**.
-- If a request fails, check the backend logs, Atlas IP access list and database permissions, and the frontend's `VITE_API_URL`.
-- If the Canvas assignment accepts both, upload the source ZIP and share the frontend Static Site URL.
+To use Atlas with the app running locally, set `MONGO_URI` in `backend/.env` to your Atlas connection string and restart the app. Atlas must allow your public IP. Keep `backend/.env` and any credentials out of the Canvas ZIP.
 
 ## Lint and Build
 
