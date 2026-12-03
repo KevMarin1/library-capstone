@@ -28,9 +28,23 @@ cd ..
 
 The root install is required only when using the optional `npm start` command. The backend and frontend installs are required for their respective folders.
 
+### 0. Install or choose MongoDB
+
+Mongoose 9 requires MongoDB 4.4 or newer. Choose one of these options before starting the backend:
+
+- **Docker (quickest local option):** Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then run:
+
+  ```bash
+  docker run -d --name library-mongodb -p 27017:27017 mongo:8
+  ```
+
+  The command creates and starts the container. On later runs, use `docker start library-mongodb`. To verify it is running, use `docker ps`.
+- **Native MongoDB:** Follow the [official MongoDB Community installation guide](https://www.mongodb.com/docs/manual/administration/install-community/) for your operating system. The service commands in the next step assume that MongoDB is installed natively.
+- **MongoDB Atlas:** You can skip local MongoDB entirely and use the [MongoDB Atlas getting-started guide](https://www.mongodb.com/docs/atlas/getting-started/), then follow [Switching local development to MongoDB Atlas](#switching-local-development-to-mongodb-atlas) below.
+
 ### 1. Start local MongoDB
 
-Start the MongoDB service installed on your computer. Use the command for your operating system:
+If you installed MongoDB as a native service, use the command for your operating system:
 
 ```bash
 # macOS with Homebrew
@@ -43,7 +57,7 @@ sudo systemctl start mongod
 net start MongoDB
 ```
 
-The local database is `library` at `mongodb://127.0.0.1:27017/library`. No MongoDB Atlas account, credentials, or IP allowlist entry is needed for local development.
+If you started the Docker container in step 0, do not run the native service commands above. The local database is `library` at `mongodb://127.0.0.1:27017/library`. No MongoDB Atlas account, credentials, or IP allowlist entry is needed for local development.
 
 ### 2. Create the backend environment file
 
@@ -120,72 +134,56 @@ Run `node seed.js` again if the selected Atlas database needs the catalog seeded
 
 ## Deploying to Render
 
-Deploy the backend first, then use its Render URL when configuring the frontend.
+Use the same GitHub repository for the backend Web Service and the frontend Static Site. Start with the backend so you have its URL for the frontend setup. Keep real `.env` files and Atlas credentials out of GitHub and the Canvas ZIP.
 
-### Backend Web Service
+### 1. Configure the backend Web Service
 
-Create a new **Web Service** from this project with these exact settings:
+In Render, choose **New → Web Service** and select this project's repository.
 
 | Render setting | Value |
 |---|---|
+| Name | `library-capstone-api`, or another available name |
+| Language | Node |
+| Branch | `main`, if that is where the source is pushed |
 | Root Directory | `backend` |
-| Runtime | `Node` |
 | Build Command | `npm install` |
-| Start Command | `node server.js` |
+| Start Command | `npm start` |
+| Environment Variable | `MONGO_URI` set to your private Atlas connection string |
 
-Add this environment variable under the backend service's **Environment** settings:
+Click **Deploy Web Service**. Render supplies `PORT` automatically. The backend already enables CORS for the frontend.
 
-| Variable | Value |
-|---|---|
-| `MONGO_URI` | Your private MongoDB Atlas connection string |
+### 2. Connect Render to MongoDB Atlas
 
-Render provides `PORT` automatically. Do not hard-code a Render port. `server.js` uses Render's `PORT` when it is present and falls back to local port `5001` otherwise.
+1. Open the backend Web Service's **Outbound** tab and copy every listed IP range.
+2. In Atlas, open **Database & Network Access → IP Access List** for the project in your connection string. Add each Render outbound range. The professor's browser connects to Render, so you only need the backend's outbound ranges for the hosted app.
+3. Confirm the Atlas database user can read and write the database named in `MONGO_URI`. Redeploy the backend if the initial deploy failed while connecting to Atlas.
+4. Open the backend URL with `/books/available` appended. A JSON array confirms the route can read from Atlas. An empty array means there are no available books and may indicate a fresh database.
 
-The backend already loads `MONGO_URI` with `dotenv` and connects with Mongoose. The current `app.use(cors())` allows the hosted frontend to call the API, so no CORS environment variable is required.
+For a new empty Atlas database, follow the local Atlas setup above and run `node seed.js` from `backend/`. If you seed from your computer, Atlas also needs to allow your current public IP for that connection. Check the database name in `MONGO_URI` before seeding.
 
-### MongoDB Atlas network access
+[Render outbound IPs](https://render.com/docs/outbound-ip-addresses) · [Atlas IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
 
-In the Atlas project used by `MONGO_URI`:
+### 3. Configure the frontend Static Site
 
-1. Open **Network Access** → **IP Access List**.
-2. In the Render backend service dashboard, copy every range shown under **Outbound IP Addresses**.
-3. Add each Render outbound CIDR range to the Atlas IP Access List.
-4. Confirm the Atlas database user in the connection string has permission to read and write the `library` database.
-
-Use the backend Web Service's outbound ranges, not the frontend Static Site's settings. Render can publish multiple ranges; add all current ranges. If Render changes those ranges, update Atlas before restarting the service.
-
-To seed the hosted Atlas database, either run `node seed.js` from a local `backend` checkout whose `MONGO_URI` points to Atlas, or run it from the Render service shell after setting the same `MONGO_URI` there.
-
-### Frontend Static Site
-
-Create a new **Static Site** from the same project with these exact settings:
+In Render, choose **New → Static Site** and select the same repository.
 
 | Render setting | Value |
 |---|---|
+| Branch | Same branch as the backend |
 | Root Directory | `frontend` |
 | Build Command | `npm install && npm run build` |
 | Publish Directory | `dist` |
+| Environment Variable | `VITE_API_URL` set to the backend URL plus `/books` |
 
-Add this environment variable under the frontend Static Site's **Environment** settings before deploying:
+For example, use `https://your-library-api.onrender.com/books`. Use your actual backend URL and omit the trailing slash. Vite reads this value when it builds the frontend, so rebuild and redeploy the Static Site if you change it.
 
-```text
-VITE_API_URL=https://<your-backend-service>.onrender.com/books
-```
+### 4. Test and submit
 
-Replace the placeholder with the deployed backend URL. The value must include `/books` and must not have a trailing slash. Vite embeds this variable during the frontend build, so redeploy the Static Site after changing it.
-
-## Hosted verification checklist
-
-After both Render services are deployed and Atlas is seeded:
-
-- Open the frontend Static Site URL.
-- Confirm the Available tab displays the seeded catalog instead of a network error.
-- Check out one book with a borrower name and due date.
-- Confirm the book moves to Checked out.
-- Return that book.
-- Confirm it moves back to Available.
-- Refresh the page and confirm the state persists in Atlas.
-- If requests fail, check the frontend `VITE_API_URL`, the backend service logs, the private `MONGO_URI`, the Atlas database user, and every Render outbound range in the Atlas IP Access List.
+- Open the frontend Static Site URL in a private browser window and confirm the catalog loads.
+- Check out a book with a test borrower name and due date. Refresh and confirm it is still in **Checked out**.
+- Return the book. Refresh and confirm it is back in **Available**.
+- If a request fails, check the backend logs, Atlas IP access list and database permissions, and the frontend's `VITE_API_URL`.
+- If the Canvas assignment accepts both, upload the source ZIP and share the frontend Static Site URL.
 
 ## Lint and Build
 
