@@ -15,11 +15,17 @@ This project is a full-stack MERN library management application. Users can view
 
 ## Run locally from the Canvas ZIP
 
-This setup runs on your computer with Node.js and MongoDB Community Server. It works without Docker, Atlas, or Render.
+This setup uses local MongoDB and works without Docker, Atlas, or Render.
+
+**Where do I start?**
+
+- **Node.js 22.12 or newer is installed and MongoDB is running locally on port `27017`.** Go straight to [Step 2: Extract the ZIP and open a terminal](#2-extract-the-zip-and-open-a-terminal-in-the-project-folder). Then run the project commands in Step 3 once for this extracted copy.
+- **Both are installed, but MongoDB is stopped.** Use your operating system's MongoDB start command in [Step 1](#1-install-nodejs-and-start-mongodb), then go to Step 2.
+- **Node.js or MongoDB is missing.** Start with [Step 1](#1-install-nodejs-and-start-mongodb) for your operating system. Install whichever program is missing, then continue to Step 2.
+
+To check your Node.js version, run `node --version`. To check whether MongoDB is running, use the service check for your operating system in Step 1.
 
 ### 1. Install Node.js and start MongoDB
-
-Use Node.js 22.12 or newer. If you already have MongoDB Community Server running on port `27017`, continue to step 2.
 
 #### Windows
 
