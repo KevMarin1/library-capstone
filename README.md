@@ -13,106 +13,98 @@ This project is a full-stack MERN library management application. Users can view
 - Mongoose
 - Vite
 
-## Local Installation and Setup
+## Run locally from the Canvas ZIP
 
-Run these commands from the project root after unzipping the submission:
+This setup runs on your computer with Node.js and MongoDB Community Server. It works without Docker, Atlas, or Render.
 
-```bash
-npm install
-cd backend
-npm install
-cd ../frontend
-npm install
-cd ..
+### 1. Install Node.js and start MongoDB
+
+Use Node.js 22.12 or newer. If you already have MongoDB Community Server running on port `27017`, continue to step 2.
+
+#### Windows
+
+Open **Start**, search for **PowerShell**, then select **Run as administrator**. Run these commands. Skip an installation if you already have it.
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS --exact --source winget
+winget install --id MongoDB.Server --exact --source winget
 ```
 
-The root install is required only when using the optional `npm start` command. The backend and frontend installs are required for their respective folders.
+If the MongoDB installer asks, keep **Install MongoD as a Service** selected and keep the default service name, `MongoDB`. Check the service:
 
-### 0. Install or choose MongoDB
+```powershell
+Get-Service -Name MongoDB
+```
 
-Mongoose 9 requires MongoDB 4.4 or newer. Choose one of these options before starting the backend:
+If its status is `Stopped`, run `Start-Service -Name MongoDB` in the same administrator window. Once it shows `Running`, close that window. If `winget` is unavailable, use the [Node.js LTS installer](https://nodejs.org/en/download) and the [MongoDB Community Windows installer](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-windows/).
 
-- **Docker (quickest local option):** Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then run:
+#### macOS
 
-  ```bash
-  docker run -d --name library-mongodb -p 27017:27017 mongo:8
-  ```
+Install Node.js LTS from the [Node.js download page](https://nodejs.org/en/download). In **Terminal**, run these commands. If `brew` is unavailable, install [Homebrew](https://brew.sh/) first and follow the instructions it prints to make `brew` available in Terminal.
 
-  The command creates and starts the container. On later runs, use `docker start library-mongodb`. To verify it is running, use `docker ps`.
-- **Native MongoDB:** Follow the [official MongoDB Community installation guide](https://www.mongodb.com/docs/manual/administration/install-community/) for your operating system. The service commands in the next step assume that MongoDB is installed natively.
-- **MongoDB Atlas:** You can skip local MongoDB entirely and use the [MongoDB Atlas getting-started guide](https://www.mongodb.com/docs/atlas/getting-started/), then follow [Switching local development to MongoDB Atlas](#switching-local-development-to-mongodb-atlas) below.
+```sh
+brew tap mongodb/brew
+brew install mongodb-community@8.0
+brew services start mongodb-community@8.0
+brew services list
+```
 
-### 1. Start local MongoDB
+Continue when MongoDB shows `started`. If you already installed a different MongoDB version through Homebrew, use its service name from `brew services list`. See the [MongoDB macOS guide](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-os-x/) for supported macOS versions.
 
-If you installed MongoDB as a native service, use the command for your operating system:
+#### Linux
 
-```bash
-# macOS with Homebrew
-brew services start mongodb-community
+Install Node.js LTS using the [Node.js download page](https://nodejs.org/en/download). Use the [MongoDB Community installation commands for your Linux distribution](https://www.mongodb.com/docs/v8.0/administration/install-on-linux/). On a system that uses systemd, start the service and check its status:
 
-# Ubuntu/Debian with systemd
+```sh
 sudo systemctl start mongod
-
-# Windows Command Prompt (if MongoDB runs as a Windows service)
-net start MongoDB
+systemctl is-active mongod
 ```
 
-If you started the Docker container in step 0, do not run the native service commands above. The local database is `library` at `mongodb://127.0.0.1:27017/library`. No MongoDB Atlas account, credentials, or IP allowlist entry is needed for local development.
+Continue when the status is `active`.
 
-### 2. Create the backend environment file
+### 2. Extract the ZIP and open a terminal in the project folder
 
-From the project root, copy the example file into the `backend` folder:
+Download `library-capstone-canvas.zip` from Canvas and extract it. Find the folder that contains `README.md`, `package.json`, `backend`, and `frontend` together. Run the remaining commands from that folder.
 
-```bash
+- **Windows:** Open the folder in File Explorer, click the address bar, type `powershell`, and press **Enter**. Run `dir` to check the files.
+- **macOS:** Open Terminal. Type `cd` followed by a space, drag the folder from Finder into Terminal, and press **Return**. Run `ls` to check the files.
+- **Linux:** Open the folder in your file manager and choose **Open in Terminal** if available. Otherwise open your terminal and use `cd "/path/to/extracted/project"` with the folder's actual path. Run `ls` to check the files.
+
+Run `node --version` to verify Node.js. If you just installed it, open a new terminal so it picks up the installation.
+
+### 3. Install, configure, and run the app
+
+Run the commands for your operating system in the same terminal. Continue after each command succeeds.
+
+**Windows PowerShell**
+
+```powershell
+npm.cmd ci
+npm.cmd ci --prefix backend
+npm.cmd ci --prefix frontend
+Copy-Item backend/.env.example backend/.env
+npm.cmd --prefix backend run seed
+npm.cmd start
+```
+
+**macOS or Linux**
+
+```sh
+npm ci
+npm ci --prefix backend
+npm ci --prefix frontend
 cp backend/.env.example backend/.env
-```
-
-The resulting `backend/.env` should contain:
-
-```env
-MONGO_URI=mongodb://127.0.0.1:27017/library
-PORT=5001
-```
-
-Do not submit `backend/.env`; it may contain private Atlas credentials. The frontend uses the local API fallback unless `VITE_API_URL` is set.
-
-### 3. Seed the catalog
-
-In a terminal, run:
-
-```bash
-cd backend
-node seed.js
-```
-
-This inserts the 10 catalog books into the configured database when it is empty. Both `seed.js` and `server.js` load `MONGO_URI` from `backend/.env`.
-
-### 4. Start the backend
-
-In the same backend terminal, run:
-
-```bash
-node server.js
-```
-
-The local API runs at `http://localhost:5001`.
-
-### 5. Start the frontend
-
-Open a second terminal in the project root and run:
-
-```bash
-cd frontend
-npm run dev
-```
-
-Open the URL printed by Vite, normally `http://localhost:5173`.
-
-To start the backend and frontend together instead, stop the separately running processes and run this from the project root:
-
-```bash
+npm --prefix backend run seed
 npm start
 ```
+
+The example settings point to `mongodb://127.0.0.1:27017/library`. The seed command adds 10 sample books when the database is empty. Leave the terminal open while using the app.
+
+### 4. Open the library
+
+Open `http://localhost:5173` in your browser. If Vite prints a different **Local** URL, open that address. The catalog should load. To verify the app, check out a book, refresh to confirm it appears under **Checked out**, then return it.
+
+Press **Ctrl+C** in the terminal to stop the app. On later runs, make sure MongoDB is running, open a terminal in the same folder, and run `npm.cmd start` on Windows or `npm start` on macOS and Linux.
 
 ### Switching local development to MongoDB Atlas
 
